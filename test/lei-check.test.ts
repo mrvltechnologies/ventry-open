@@ -5,15 +5,15 @@ import { describeVerification, verifyIdentity } from '../src/verify.js'
 import type { LocalIdentityFacts, ProviderLookup, SourceRelationship } from '../src/types.js'
 
 // ---------------------------------------------------------------------------
-// Fixtures shaped exactly like the live GLEIF JSON:API responses captured during the
-// Build 5 source gate (2026-09-10). Real public LEIs; no private data.
+// Fixtures follow the shape of live GLEIF JSON:API responses. The LEIs are real public
+// identifiers; the record contents below are test data, not current GLEIF values.
 // ---------------------------------------------------------------------------
 const TESCO = '2138002P5RNKC5W2JZ46'
 const GLEIF_SELF = '506700GE1G29325QX363'
 const HSBC_BANK = 'MP6I5ZYZBEU3UXPYFY54'
 const HSBC_HOLDINGS = 'MLU0ZO3ML4LN2LL2TL39'
 const LAPSED = '743700NNVTCJHS9CMU09'
-const RETIRED_INACTIVE = '636700B7LL4JARU1QP14'
+const RETIRED_INACTIVE = '9845008BE98P068BC331'
 const DUPLICATE = '98450082B7D64888EE36'
 
 function record(over: Record<string, unknown> = {}, entityOver: Record<string, unknown> = {}, regOver: Record<string, unknown> = {}) {
@@ -205,6 +205,24 @@ describe('verification semantics', () => {
   })
 })
 
+describe('a verdict needs identity evidence', () => {
+  it('a matching country alone is only PARTIALLY_VERIFIED', () => {
+    const v = verifyIdentity(lookupFrom(record()), { legalName: null, registrationNumber: null, jurisdiction: 'GB' })
+    expect(v.jurisdictionMatch).toBe('MATCH')
+    expect(v.verificationStatus).toBe('PARTIALLY_VERIFIED')
+  })
+  it('a registration number alone is enough', () => {
+    const v = verifyIdentity(lookupFrom(record()), { legalName: null, registrationNumber: '00445790', jurisdiction: null })
+    expect(v.verificationStatus).toBe('VERIFIED')
+  })
+  it('a mistyped check digit is rejected without a request', async () => {
+    const calls = stubFetch(() => ({ body: {} }))
+    const r = await new GleifProvider().lookup('LEI', '2138002P5RNKC5W2JZ47')
+    expect(r.lookupStatus).toBe('INVALID_IDENTIFIER')
+    expect(calls).toHaveLength(0)
+  })
+})
+
 describe('non-FOUND lookups', () => {
   const empty: LocalIdentityFacts = { legalName: 'Tesco PLC', registrationNumber: null, jurisdiction: null }
   it('NOT_FOUND is a real answer about the identifier', () => {
@@ -360,10 +378,10 @@ describe('product language', () => {
   })
 })
 
-describe('the fixtures track the live source gate', () => {
-  it('uses the real public LEIs whose states were confirmed on 2026-09-10', () => {
+describe('fixture identifiers', () => {
+  it('are all well-formed LEIs with correct check digits', () => {
     for (const lei of [TESCO, GLEIF_SELF, HSBC_BANK, HSBC_HOLDINGS, LAPSED, RETIRED_INACTIVE, DUPLICATE]) {
-      expect(isValidLeiFormat(lei), lei).toBe(true)
+      expect(hasValidLeiChecksum(lei), lei).toBe(true)
     }
   })
 })

@@ -117,7 +117,7 @@ export function compareRegistrationNumber(local: string | null, observed: string
 }
 
 /**
- * Legal-entity jurisdiction only. Never call this with a service-delivery country.
+ * Legal-entity jurisdiction only. Do not pass the country where a service is delivered.
  * Subdivision codes such as US-DE compare on the country part.
  */
 export function compareJurisdiction(local: string | null, observed: string | null): FieldComparison {

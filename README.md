@@ -21,10 +21,12 @@ The example makes one live request to the public GLEIF API.
 
 ## Use it
 
-From your clone, after `npm run build`:
+```bash
+npm install github:mrvltechnologies/ventry-open
+```
 
 ```js
-import { GleifProvider, verifyIdentity } from './dist/index.js'
+import { GleifProvider, verifyIdentity } from '@mrvltechnologies/lei-check'
 
 const lookup = await new GleifProvider().lookup('LEI', '2138002P5RNKC5W2JZ46')
 const result = verifyIdentity(lookup, {
@@ -38,13 +40,19 @@ const result = verifyIdentity(lookup, {
 `PARTIALLY_VERIFIED`, `LAPSED_LEI`, `RETIRED_LEI`, `DUPLICATE_LEI`, `ENTITY_INACTIVE`,
 `NOT_FOUND`, `SOURCE_UNAVAILABLE` or `INVALID_IDENTIFIER`.
 
+`VERIFIED` needs the legal name or the registration number to match. A matching country alone is
+`PARTIALLY_VERIFIED`.
+
+Pass `{ includeRelationships: true }` to `lookup` to also get the direct and ultimate parents that
+GLEIF publishes, or the reason none is reported.
+
 A timeout, rate limit or server error is `SOURCE_UNAVAILABLE`, never `NOT_FOUND`.
 
 ## Limits
 
 - LEIs only. Other identifier types return `INVALID_IDENTIFIER`.
-- The lookup checks the LEI's shape before sending it. `hasValidLeiChecksum` is available if you
-  also want to check the digits yourself.
+- A mistyped LEI is caught by its check digits and never sent.
+- Only GLEIF's primary legal name is compared. A trading name or former name counts as a difference.
 - A match says your details agree with GLEIF's record. It does not say a company is safe,
   solvent or approved, and it is not compliance advice.
 - Name matching ignores case, punctuation and a trailing legal form (for example `Ltd` or `PLC`).

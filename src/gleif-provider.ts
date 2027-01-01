@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { isValidLeiFormat } from './compare.js'
+import { hasValidLeiChecksum } from './compare.js'
 import type {
   EntityVerificationProvider, IdentifierType, ProviderLookup, ProviderLookupOptions,
   SourceEntityRecord, SourceEntityStatus, SourceRegistrationStatus, SourceRelationship,
@@ -8,7 +8,7 @@ import type {
 /**
  * Direct GLEIF provider.
  *
- * Source-gate facts this client is written against, live-verified 2026-09-10:
+ * GLEIF API behaviour this client is written against, observed 2026-09-10:
  *  - JSON:API at https://api.gleif.org/api/v1/, no authentication, CC0 licensed data.
  *  - `GET /lei-records/{lei}` answers an unknown OR malformed LEI with an **HTML** 404 page, while
  *    the Level 2 relationship endpoints answer with a JSON:API error body. Parsing is therefore
@@ -180,7 +180,7 @@ export class GleifProvider implements EntityVerificationProvider {
   readonly id = 'GLEIF_DIRECT' as const
 
   supports(identifierType: IdentifierType, value: string): boolean {
-    return identifierType === 'LEI' && isValidLeiFormat(value)
+    return identifierType === 'LEI' && hasValidLeiChecksum(value)
   }
 
   async lookup(identifierType: IdentifierType, value: string, options: ProviderLookupOptions = {}): Promise<ProviderLookup> {
@@ -191,7 +191,7 @@ export class GleifProvider implements EntityVerificationProvider {
     if (!this.supports(identifierType, identifierValue)) {
       return {
         ...base, lookupStatus: 'INVALID_IDENTIFIER', record: null, durationMs: Date.now() - started,
-        failureReason: identifierType === 'LEI' ? 'Not a syntactically valid LEI; no request was made' : `GLEIF verifies LEIs, not ${identifierType}`,
+        failureReason: identifierType === 'LEI' ? 'Not a valid LEI (wrong shape or check digits); no request was made' : `GLEIF verifies LEIs, not ${identifierType}`,
       }
     }
 

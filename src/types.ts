@@ -25,7 +25,7 @@ export type VerificationStatus =
   | 'SOURCE_UNAVAILABLE'
   | 'INVALID_IDENTIFIER'
 
-/** Projection-only: a subject that has never been checked. Never stored on a verification row. */
+/** Adds the state of a subject that has never been checked. */
 export type VerificationStateOrUnchecked = VerificationStatus | 'NOT_CHECKED'
 
 /** Registration lifecycle as published by the source, verbatim. */
@@ -35,7 +35,7 @@ export type SourceRegistrationStatus =
 
 export type SourceEntityStatus = 'ACTIVE' | 'INACTIVE' | 'NULL' | 'UNKNOWN'
 
-/** An accounting-consolidation relationship. NEVER a subcontracting relationship. */
+/** An accounting-consolidation relationship. It says nothing about supply chains or subcontracting. */
 export interface SourceRelationship {
   kind: 'DIRECT_PARENT' | 'ULTIMATE_PARENT'
   /** Present when a parent is published. */
@@ -83,7 +83,7 @@ export interface ProviderLookup {
   identifierValue: string
   lookupStatus: LookupStatus
   record: SourceEntityRecord | null
-  /** Operator-facing reason for a non-FOUND lookup. Never rendered raw to a browser. */
+  /** Reason for a non-FOUND lookup, meant for logs rather than end users. */
   failureReason?: string
   /** True when the failure class is worth retrying (timeout, 5xx, 429). */
   retryable?: boolean
@@ -167,7 +167,7 @@ export interface VerificationResult {
   relationships: SourceRelationship[]
   discrepancies: Discrepancy[]
   rawResponseSha256: string | null
-  /** Operator-facing; never returned to the browser verbatim. */
+  /** Meant for logs rather than end users. */
   failureReason: string | null
   durationMs: number
 }
@@ -184,7 +184,7 @@ export function isCurrentlyVerified(status: VerificationStateOrUnchecked): boole
   return status === 'VERIFIED' || status === 'VERIFIED_WITH_DIFFERENCES' || status === 'PARTIALLY_VERIFIED'
 }
 
-/** Short, non-alarming label for UI and manifests. Never claims GLEIF endorses the entity. */
+/** Short, non-alarming label for a user interface. Never claims GLEIF endorses the entity. */
 export const VERIFICATION_LABEL: Record<VerificationStateOrUnchecked, string> = {
   VERIFIED: 'Verified — current',
   VERIFIED_WITH_DIFFERENCES: 'Verified with differences',

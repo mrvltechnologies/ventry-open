@@ -92,8 +92,9 @@ export function verifyIdentity(lookup: ProviderLookup, local: LocalIdentityFacts
   } else {
     const comparisons = [name.outcome, regNo.outcome, jurisdiction.outcome]
     const anyDiffers = comparisons.includes('DIFFERS')
-    const anyMatched = comparisons.includes('MATCH')
-    status = anyDiffers ? 'VERIFIED_WITH_DIFFERENCES' : anyMatched ? 'VERIFIED' : 'PARTIALLY_VERIFIED'
+    // A shared country says nothing about which company this is, so it cannot verify on its own.
+    const identityMatched = name.outcome === 'MATCH' || regNo.outcome === 'MATCH'
+    status = anyDiffers ? 'VERIFIED_WITH_DIFFERENCES' : identityMatched ? 'VERIFIED' : 'PARTIALLY_VERIFIED'
     if (!CURRENT_REGISTRATION.has(r.registrationStatus) && status === 'VERIFIED') {
       // Unknown future lifecycle value: refuse to overstate.
       status = 'PARTIALLY_VERIFIED'
@@ -153,7 +154,7 @@ export function verifyIdentity(lookup: ProviderLookup, local: LocalIdentityFacts
 }
 
 /**
- * Plain-language summary for UI and manifests. Deliberately says what was checked and when —
+ * Plain-language summary for a user interface or report. Deliberately says what was checked and when —
  * never "this company is safe", never that the source endorses the entity.
  */
 export function describeVerification(v: Pick<VerificationResult, 'verificationStatus' | 'checkedAt' | 'identifierValue' | 'discrepancies'>): string {
@@ -179,6 +180,6 @@ export function describeVerification(v: Pick<VerificationResult, 'verificationSt
     case 'SOURCE_UNAVAILABLE':
       return `${source} could not be reached on ${when}.`
     case 'INVALID_IDENTIFIER':
-      return 'Not a syntactically valid LEI, so no lookup was attempted.'
+      return 'Not a valid LEI, so no lookup was attempted.'
   }
 }
