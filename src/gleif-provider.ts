@@ -54,7 +54,11 @@ async function request(url: string, timeoutMs: number, outerSignal?: AbortSignal
   try {
     const res = await fetch(url, {
       method: 'GET',
-      headers: { Accept: 'application/vnd.api+json, application/json', 'User-Agent': 'ventry-lei-check/0.1 (+https://github.com/mrvltechnologies/ventry-open)' },
+      headers: {
+        Accept: 'application/vnd.api+json, application/json',
+        // Browsers set their own, and GLEIF's preflight does not allow a custom one.
+        ...('window' in globalThis ? {} : { 'User-Agent': 'ventry-lei-check/0.1 (+https://github.com/mrvltechnologies/ventry-open)' }),
+      },
       signal: controller.signal,
       cache: 'no-store',
     })
